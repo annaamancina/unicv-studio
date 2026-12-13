@@ -1,0 +1,10 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Local personal study guides (kept locally, not part of the app)
+LEARNING_GUIDE.md
+INFORMATICS_FROM_ZERO.md
+INFORMATICS_FROM_ZERO.pdf
+SOFTWARE_ENGINEERING_FUNDAMENTALS.md
+SOFTWARE_ENGINEERING_FUNDAMENTALS.pdf

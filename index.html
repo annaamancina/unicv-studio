@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniCV Studio — Faculty-Guided CV Builder</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Top Bar (hidden on print) -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-logo">🎓</span>
+      <div>
+        <h1>UniCV Studio</h1>
+        <p class="brand-sub">Faculty-Guided CV Builder &amp; Exam Skill Extractor</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="saveIndicator" class="save-indicator">Saved locally</span>
+      <button id="btnExportJson" class="btn btn-ghost" title="Save your CV data as a JSON file">💾 Save Draft</button>
+      <label class="btn btn-ghost" title="Load a previously saved JSON file">
+        📂 Load Draft
+        <input type="file" id="inputImportJson" accept=".json" hidden />
+      </label>
+      <button id="btnReset" class="btn btn-ghost" title="Start from scratch">↺ Reset</button>
+      <button id="btnPrintPdf" class="btn btn-primary">📄 Export PDF</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Guided Editor (hidden on print) -->
+    <section class="editor-panel no-print">
+      <!-- Stepper -->
+      <nav class="stepper" id="stepper">
+        <button class="step-btn active" data-step="0"><span>1</span> Degree &amp; School</button>
+        <button class="step-btn" data-step="1"><span>2</span> Profile</button>
+        <button class="step-btn" data-step="2"><span>3</span> Education &amp; Exams</button>
+        <button class="step-btn" data-step="3"><span>4</span> Experience</button>
+        <button class="step-btn" data-step="4"><span>5</span> Languages &amp; Extras</button>
+      </nav>
+
+      <!-- Faculty Tip Banner -->
+      <div id="facultyTipBanner" class="tip-banner"></div>
+
+      <!-- STEP 0: Degree & School Setup -->
+      <div class="step-pane active" data-pane="0">
+        <div class="pane-header">
+          <h2>1. Your Degrees &amp; Universities</h2>
+          <p>Enter your Bachelor's and Master's degrees (even from two different schools). We'll automatically detect your field and pre-load your mandatory exams — you can edit, delete, or add any exam.</p>
+        </div>
+
+        <!-- Parallel Bachelor's & Master's Sections -->
+        <div class="card-section highlight-card">
+          <div class="section-row">
+            <div>
+              <h3>🎓 Your Academic Background</h3>
+              <p class="muted">Enter your Bachelor's and Master's separately — field &amp; writing tips adapt automatically.</p>
+            </div>
+            <div class="field-override">
+              <label for="facultySelect" class="small muted">Detected field:</label>
+              <select id="facultySelect" aria-label="Detected academic field"></select>
+            </div>
+          </div>
+
+          <datalist id="schoolSuggestionsList"></datalist>
+          <datalist id="bachelorSuggestionsList"></datalist>
+          <datalist id="masterSuggestionsList"></datalist>
+
+          <div class="parallel-degrees">
+            <!-- Left Column: Bachelor's -->
+            <div class="degree-box">
+              <div class="degree-box-header">
+                <span class="degree-badge">Bachelor's</span>
+                <span class="muted small">or Single-Cycle (Ciclo Unico)</span>
+              </div>
+              <div class="field">
+                <label for="setupBachelorSchool">University / School</label>
+                <input type="text" id="setupBachelorSchool" list="schoolSuggestionsList" placeholder="e.g., Università degli Studi di Padova" />
+              </div>
+              <div class="field">
+                <label for="setupBachelor">Bachelor's Degree</label>
+                <input type="text" id="setupBachelor" list="bachelorSuggestionsList" placeholder="e.g., B.Sc. in Computer Science" />
+                <div id="bachelorQuickChips" class="chip-row"></div>
+              </div>
+              <div class="field">
+                <label for="setupBachelorDates">Years</label>
+                <input type="text" id="setupBachelorDates" placeholder="e.g., 2021 – 2024" />
+              </div>
+            </div>
+
+            <!-- Right Column: Master's -->
+            <div class="degree-box">
+              <div class="degree-box-header">
+                <span class="degree-badge master-badge">Master's</span>
+                <span class="muted small">optional</span>
+              </div>
+              <div class="field">
+                <label for="setupMasterSchool">University / School</label>
+                <input type="text" id="setupMasterSchool" list="schoolSuggestionsList" placeholder="e.g., Politecnico di Milano" />
+              </div>
+              <div class="field">
+                <label for="setupMaster">Master's Degree</label>
+                <input type="text" id="setupMaster" list="masterSuggestionsList" placeholder="e.g., M.Sc. in AI & Data Science" />
+                <div id="masterQuickChips" class="chip-row"></div>
+              </div>
+              <div class="field">
+                <label for="setupMasterDates">Years</label>
+                <input type="text" id="setupMasterDates" placeholder="e.g., 2024 – Present" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Editable Mandatory Exams -->
+          <div id="mandatoryExamsPreview" class="mandatory-preview">
+            <div class="section-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>📚 Your Exams (Suggested from Degree)</strong>
+                <span id="mandatoryExamCount" class="badge">0</span>
+              </div>
+              <button id="btnReloadMandatory" class="btn btn-ghost" type="button" style="padding: 4px 9px; font-size: 11.5px;">↻ Reset to Degree Defaults</button>
+            </div>
+            <p class="muted small" style="margin-bottom: 8px;">Click <strong>×</strong> to delete any exam you didn't take, click an exam name to rename it, or add your own below:</p>
+            <div id="mandatoryExamsChips" class="chip-row"></div>
+            <div class="add-exam-bar">
+              <input type="text" id="quickAddExamInput" placeholder="Add another exam (e.g., Robotics, Corporate Law, Statistics)..." />
+              <button id="btnQuickAddExam" class="btn btn-accent" type="button">+ Add Exam</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: Profile & Summary -->
+      <div class="step-pane" data-pane="1">
+        <div class="pane-header">
+          <h2>Personal Info &amp; Profile Summary</h2>
+          <p>Not sure what to write in your summary? Use the <strong>Generate Draft Summary</strong> button after adding your exams!</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fullName">Full Name</label>
+            <input type="text" id="fullName" placeholder="e.g., Marco Rossi" />
+          </div>
+          <div class="field">
+            <label for="targetRole">Target Role / Headline</label>
+            <input type="text" id="targetRole" placeholder="e.g., Junior Software Engineer" />
+            <div id="roleSuggestions" class="chip-row"></div>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="marco.rossi@email.com" />
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input type="text" id="phone" placeholder="+39 333 123 4567" />
+          </div>
+          <div class="field">
+            <label for="location">Location</label>
+            <input type="text" id="location" placeholder="Milan, Italy (Open to relocation)" />
+          </div>
+          <div class="field">
+            <label for="linkedin">LinkedIn / Website</label>
+            <input type="text" id="linkedin" placeholder="linkedin.com/in/marcorossi" />
+          </div>
+          <div class="field full">
+            <label for="portfolio">GitHub / Portfolio (optional)</label>
+            <input type="text" id="portfolio" placeholder="github.com/marcorossi or portfolio link" />
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="section-row">
+            <div>
+              <h3>About Me / Profile Summary</h3>
+              <p class="muted">2–3 concise sentences highlighting your degree, skills, and goal.</p>
+            </div>
+            <div class="summary-helper-controls">
+              <select id="degreeStatusSelect" aria-label="Degree status">
+                <option value="Bachelor's student">Bachelor's student</option>
+                <option value="Bachelor's graduate">Bachelor's graduate</option>
+                <option value="Master's student" selected>Master's student</option>
+                <option value="Master's graduate">Master's graduate</option>
+              </select>
+              <button id="btnGenerateSummary" class="btn btn-accent" type="button">✨ Generate Draft Summary</button>
+            </div>
+          </div>
+          <textarea id="summary" rows="4" placeholder="Write your own draft (even rough English) and click 'Improve English', or click 'Generate Draft Summary'..."></textarea>
+          <div class="summary-improve-bar">
+            <button id="btnImproveEnglish" class="btn btn-primary" type="button">🪄 Improve English</button>
+            <button id="btnUndoImprove" class="btn btn-ghost hidden" type="button">↩ Undo</button>
+            <span id="improveStatus" class="improve-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Education & Exam-to-Skill Extractor -->
+      <div class="step-pane" data-pane="2">
+        <div class="pane-header">
+          <h2>Education &amp; Exam Skill Extractor</h2>
+          <p>Add your Bachelor's / Master's degrees, then paste your university exams to automatically extract technical, tool, and soft skills.</p>
+        </div>
+
+        <!-- Degrees -->
+        <div class="card-section">
+          <div class="section-row">
+            <h3>Degrees (Bachelor's / Master's)</h3>
+            <button id="btnAddEducation" class="btn btn-secondary" type="button">+ Add Degree</button>
+          </div>
+          <div id="educationList" class="item-list"></div>
+        </div>
+
+        <!-- Exam Extractor -->
+        <div class="card-section highlight-card">
+          <div class="section-row">
+            <div>
+              <h3>🧪 Exam-to-Skill Extractor</h3>
+              <p class="muted">Import your PDF transcript or paste your exams (English or Italian, one per line).</p>
+            </div>
+            <button id="btnLoadSampleExams" class="btn btn-ghost" type="button">Load Sample Exams</button>
+          </div>
+
+          <!-- PDF Transcript Dropzone -->
+          <div id="pdfDropzone" class="pdf-dropzone">
+            <div class="pdf-dropzone-content">
+              <span class="pdf-icon">📄</span>
+              <div class="pdf-dropzone-text">
+                <strong>Import PDF Transcript</strong>
+                <p class="muted small">Drop your university exam certificate / transcript PDF here, or upload it (processed locally).</p>
+              </div>
+              <label class="btn btn-accent pdf-browse-btn">
+                Upload PDF
+                <input type="file" id="inputPdfTranscript" accept="application/pdf,.pdf" hidden />
+              </label>
+            </div>
+            <div id="pdfStatus" class="pdf-status hidden"></div>
+            <div id="pdfRawArea" class="pdf-raw-area hidden">
+              <div class="section-row" style="margin-bottom:4px">
+                <span class="muted small"><strong>Raw extracted PDF lines</strong> (copy any missed exam into the box below):</span>
+                <button id="btnCloseRawPdf" class="btn-link" type="button">Hide</button>
+              </div>
+              <textarea id="pdfRawText" rows="5" readonly></textarea>
+            </div>
+          </div>
+
+          <textarea id="examInput" rows="6" placeholder="Example:&#10;Algorithms and Data Structures - 30/30&#10;Basi di Dati (9 CFU)&#10;Machine Learning&#10;Software Engineering"></textarea>
+
+          <div class="exam-actions">
+            <button id="btnExtractSkills" class="btn btn-primary" type="button">⚡ Extract Skills from Exams</button>
+            <label class="checkbox-label">
+              <input type="checkbox" id="showCoursework" checked />
+              Include top exams as "Relevant Coursework" in Education
+            </label>
+          </div>
+
+          <!-- Extracted Skills Picker -->
+          <div id="extractedSkillsArea" class="extracted-area hidden">
+            <div class="section-row">
+              <h4>Extracted Skills <span id="extractedCount" class="badge">0</span></h4>
+              <div class="mini-actions">
+                <button id="btnSelectAllSkills" class="btn-link" type="button">Select all</button>
+                <button id="btnClearSkills" class="btn-link" type="button">Deselect all</button>
+              </div>
+            </div>
+            <p class="muted small">Click any skill to include/exclude it from your CV. Hover to see which exam it came from.</p>
+            <div id="extractedSkillGroups"></div>
+          </div>
+
+          <!-- Custom Skill Input -->
+          <div class="custom-skill-bar">
+            <input type="text" id="customSkillInput" placeholder="Add a custom skill (e.g., Figma, C#, Public Speaking)..." />
+            <select id="customSkillCategory">
+              <option value="technical">Technical / Core</option>
+              <option value="tools">Tools &amp; Methods</option>
+              <option value="soft">Soft Skill</option>
+            </select>
+            <button id="btnAddCustomSkill" class="btn btn-secondary" type="button">+ Add</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Experience & Projects -->
+      <div class="step-pane" data-pane="3">
+        <div class="pane-header">
+          <h2 id="experiencePaneTitle">Experience &amp; Projects</h2>
+          <p>Include internships, part-time jobs, thesis research, academic projects, or volunteering. Use the built-in writing assistant inside each card.</p>
+        </div>
+
+        <div class="section-row" style="margin-bottom: 12px;">
+          <span class="muted">No formal work experience yet? Add university projects or thesis work!</span>
+          <button id="btnAddExperience" class="btn btn-primary" type="button">+ Add Experience / Project</button>
+        </div>
+
+        <div id="experienceList" class="item-list"></div>
+      </div>
+
+      <!-- STEP 4: Languages & Certifications -->
+      <div class="step-pane" data-pane="4">
+        <div class="pane-header">
+          <h2>Languages, Certifications &amp; Awards</h2>
+          <p>Round out your CV with language proficiency, online courses, scholarships, or extracurricular honors.</p>
+        </div>
+
+        <div class="card-section">
+          <div class="section-row">
+            <h3>Languages</h3>
+            <button id="btnAddLanguage" class="btn btn-secondary" type="button">+ Add Language</button>
+          </div>
+          <div id="languageList" class="item-list"></div>
+        </div>
+
+        <div class="card-section">
+          <div class="section-row">
+            <h3>Certifications, Awards &amp; Publications</h3>
+            <button id="btnAddCert" class="btn btn-secondary" type="button">+ Add Item</button>
+          </div>
+          <div id="certList" class="item-list"></div>
+        </div>
+      </div>
+
+      <!-- Step Navigation Footer -->
+      <div class="step-footer">
+        <button id="btnPrevStep" class="btn btn-ghost" type="button">← Previous</button>
+        <span id="stepProgressText" class="muted">Step 1 of 5</span>
+        <button id="btnNextStep" class="btn btn-primary" type="button">Next Step →</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Live A4 CV Preview -->
+    <section class="preview-panel">
+      <div class="preview-toolbar no-print">
+        <div class="toolbar-group">
+          <label for="templateSelect">Template:</label>
+          <select id="templateSelect">
+            <option value="modern">Modern Minimal</option>
+            <option value="classic">Academic Classic</option>
+            <option value="tech">Tech Compact</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <label>Accent:</label>
+          <div id="colorSwatches" class="color-swatches">
+            <button class="swatch" data-color="#2563eb" style="background:#2563eb" title="Blue"></button>
+            <button class="swatch" data-color="#0f766e" style="background:#0f766e" title="Teal"></button>
+            <button class="swatch" data-color="#1e3a5f" style="background:#1e3a5f" title="Navy"></button>
+            <button class="swatch" data-color="#7c3aed" style="background:#7c3aed" title="Violet"></button>
+            <button class="swatch" data-color="#b45309" style="background:#b45309" title="Amber"></button>
+            <button class="swatch" data-color="#059669" style="background:#059669" title="Emerald"></button>
+            <button class="swatch" data-color="#111827" style="background:#111827" title="Charcoal"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-scroll">
+        <article id="cvDocument" class="cv-page template-modern"></article>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/faculties.js"></script>
+  <script src="js/degreeCatalog.js"></script>
+  <script src="js/skillExtractor.js"></script>
+  <script src="js/pdfTranscriptParser.js"></script>
+  <script src="js/englishImprover.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
